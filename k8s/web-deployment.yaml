@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: learnhub-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: learnhub-web
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: learnhub-web
+    spec:
+      containers:
+        - name: web
+          image: naqviali125/learnhub:a4-1
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            # Ubuntu 26.04: the default AppArmor profile blocks signals between container processes
+            appArmorProfile:
+              type: Unconfined
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DB_HOST
+              value: learnhub-db
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: learnhub
+            - name: DB_USER
+              value: learnhub
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: learnhub-secret
+                  key: DB_PASSWORD
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: learnhub-secret
+                  key: SECRET_KEY
+            - name: ADMIN_USERNAME
+              value: admin
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: learnhub-secret
+                  key: ADMIN_PASSWORD
+            - name: DEBUG
+              value: "False"
+            - name: ALLOWED_HOSTS
+              value: "*"
+            - name: SEED_DEMO
+              value: "True"
+          resources:
+            requests:
+              cpu: 150m
+              memory: 200Mi
+            limits:
+              cpu: 500m
+              memory: 400Mi
+          readinessProbe:
+            httpGet:
+              path: /health/
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5

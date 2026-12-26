@@ -1,0 +1,45 @@
+pipeline {
+    agent any
+
+    triggers { githubPush() }
+
+    options {
+        disableConcurrentBuilds()
+        timeout(time: 15, unit: 'MINUTES')
+    }
+
+    environment {
+        IMAGE      = 'naqviali125/learnhub'
+        TAG        = "a4-build-${env.BUILD_NUMBER}"
+        KUBECONFIG = '/var/lib/jenkins/.kube/config'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                sh 'echo "RESPONSE_DELAY = $(cat RESPONSE_DELAY) second(s)"'
+            }
+        }
+
+        stage('Build image') {
+            steps {
+                sh 'docker build -t $IMAGE:$TAG .'
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            steps {
+                sh 'docker push $IMAGE:$TAG'
+            }
+        }
+
+        stage('Roll out on K3s') {
+            steps {
+                sh 'kubectl set image deployment/learnhub-web web=$IMAGE:$TAG'
+                sh 'kubectl rollout status deployment/learnhub-web --timeout=240s'
+                sh 'kubectl get pods -o wide -l app=learnhub-web'
+            }
+        }
+    }
+}

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: load-generator
+spec:
+  containers:
+    - name: load
+      image: busybox:1.36
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          for i in 1 2 3 4 5 6; do
+            (while true; do wget -q -O /dev/null http://learnhub-web/; done) &
+          done
+          wait

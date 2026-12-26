@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: learnhub-db
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: learnhub-db
+  template:
+    metadata:
+      labels:
+        app: learnhub-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          securityContext:
+            # Ubuntu 26.04: the default AppArmor profile blocks signals between container processes
+            appArmorProfile:
+              type: Unconfined
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: learnhub
+            - name: POSTGRES_USER
+              value: learnhub
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: learnhub-secret
+                  key: DB_PASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "learnhub", "-d", "learnhub"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - name: postgres-storage
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: postgres-storage
+          persistentVolumeClaim:
+            claimName: postgres-pvc

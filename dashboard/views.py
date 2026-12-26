@@ -21,7 +21,16 @@ from courses.services import completion_status
 User = get_user_model()
 
 
+def response_delay():
+    """Seconds the home page waits before answering, read from the RESPONSE_DELAY file."""
+    try:
+        return max(0.0, float((settings.BASE_DIR / "RESPONSE_DELAY").read_text().strip()))
+    except (OSError, ValueError):
+        return 0.0
+
+
 def home(request):
+    time.sleep(response_delay())
     featured = (
         Course.objects.filter(is_published=True)
         .select_related("category", "instructor")
